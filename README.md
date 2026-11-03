@@ -2,6 +2,16 @@
 
 Native macOS application, built with `Notation.xcodeproj` and the `Notation` scheme.
 
+## Understanding the application
+
+Read these guides in order for a tour from product behavior to implementation:
+
+1. [User behavior design](docs/user-behavior-design.md): the search and writing workflow, note management, storage choices, integrations and failure behavior.
+2. [Architecture](docs/architecture.md): component responsibilities, state ownership, event flows, persistence, compatibility and implementation constraints.
+3. [Code walkthrough](docs/code-walkthrough.md): 20 linked chapters under `docs/walkthrough`, with source entry points, detailed traces, checkpoint answers and relevant tests.
+
+The [documentation maintenance guide](docs/walkthrough/maintenance.md) maps code changes to the chapters and diagrams that need review.
+
 ## Interface and editing options
 
 - Switch between stacked and widescreen panes from the View menu. Collapse or expand the note list and search field with ⌥⌘N or a divider double-click.
