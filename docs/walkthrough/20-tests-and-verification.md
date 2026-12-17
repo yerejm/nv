@@ -2,7 +2,7 @@
 
 Use the repository's test layers as evidence for specific boundaries and as a guide for future changes.
 
-Source baseline: `8abf20a`. Last checked against source: 2026-10-11. See the [maintenance guide](maintenance.md) before relying on this chapter for a later revision.
+Source baseline: the commit `improve Fonts panel contrast and section headings`. Last checked against source: 2026-12-17. See the [maintenance guide](maintenance.md) before relying on this chapter for a later revision.
 
 [Previous: 19](19-switching-and-shutdown.md) · [Walkthrough index](../code-walkthrough.md)
 
@@ -15,6 +15,8 @@ Source baseline: `8abf20a`. Last checked against source: 2026-10-11. See the [ma
 The compatibility suite combines selected production sources with extracted units. The native integration generator reads the application's source list and excludes `main.m`, then adds integration tests. The GUI driver runs inside an isolated app and checks behavior involving actual windows, menus, first responders, external editors and reopening. These layers answer different questions; an extracted helper test cannot establish correct nib wiring or activation behavior.
 
 Use [Fixtures/README](../../Tests/Fixtures/README.md) to understand why fixed legacy inputs are useful beyond round-tripping the current encoder. Use [CompiledNib](../../Tests/Support/CompiledNib.m) and resource tests for localized object wiring, and [AcceptanceEditorSession](../../Tests/Support/AcceptanceEditorSession.m) for cleanup ownership in GUI tests.
+
+For the [body font setting](17-preferences-and-callbacks.md#body-font), a nib test can check the Set… button. The family list belongs to AppKit and appears at runtime. On macOS 26 and later, `CheckBodyFontPanel` opens the panel, checks its selection style, scrolls to exercise reused headings and captures both appearances.
 
 For a runtime tour, the existing entry points are `make debug`, `make test`, and `./script/build_and_run.sh --verify`. The GUI acceptance run needs an unlocked desktop and interacts with external editing and system UI state. See the README for build isolation, logging and verification details. These commands are a reading/exploration plan, not a report of a new test run.
 

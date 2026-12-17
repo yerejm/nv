@@ -94,9 +94,52 @@
 	[prefsController setAppActivationShortcutSuspended:NO];
 }
 
+static NSOutlineView *NVFontFamilyList(NSView *view) {
+    if ([view isKindOfClass:[NSOutlineView class]]) return (NSOutlineView *)view;
+    for (NSView *child in view.subviews) {
+        NSOutlineView *list = NVFontFamilyList(child);
+        if (list) return list;
+    }
+    return nil;
+}
+
+- (void)refreshFontFamilyHeadings:(NSNotification *)notification {
+    // AppKit creates and reuses the visible rows after scrolling or filtering.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSOutlineView *families = self->fontFamilyList;
+        if (!families.window.visible) return;
+        NSFont *headingFont = [NSFont boldSystemFontOfSize:[NSFont systemFontSize] + 2];
+        [families enumerateAvailableRowViewsUsingBlock:^(NSTableRowView *row, NSInteger index) {
+            if (!row.groupRowStyle) return;
+            NSTableCellView *cell = [row viewAtColumn:0];
+            if (![cell isKindOfClass:[NSTableCellView class]]) return;
+            NSTextField *label = cell.textField;
+            NSAttributedString *title = label.attributedStringValue;
+            if (!title.length) return;
+            NSDictionary *attributes = [title attributesAtIndex:0 effectiveRange:NULL];
+            if ([attributes[NSFontAttributeName] isEqual:headingFont] && [attributes[NSForegroundColorAttributeName] isEqual:[NSColor textColor]]) return;
+            label.attributedStringValue = [[NSAttributedString alloc] initWithString:title.string attributes:@{
+                NSFontAttributeName: headingFont, NSForegroundColorAttributeName: [NSColor textColor]
+            }];
+        }];
+    });
+}
+
 - (IBAction)changeBodyFont:(id)sender {
-	[[NSFontManager sharedFontManager] setSelectedFont:[prefsController noteBodyFont] isMultiple:NO];
-    [[NSFontManager sharedFontManager] orderFrontFontPanel:self];
+    NSFontManager *manager = [NSFontManager sharedFontManager];
+    NSOutlineView *families = NVFontFamilyList([manager fontPanel:YES].contentView);
+    NSClipView *clip = families.enclosingScrollView.contentView;
+    if (clip && families != fontFamilyList && families.effectiveStyle == NSTableViewStyleSourceList) {
+        // The sidebar style dims group labels and uses accent-colored text for the selected family.
+        fontFamilyList = families;
+        families.style = NSTableViewStyleInset;
+        NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+        [center addObserver:self selector:@selector(refreshFontFamilyHeadings:) name:NSViewBoundsDidChangeNotification object:clip];
+        [center addObserver:self selector:@selector(refreshFontFamilyHeadings:) name:NSViewFrameDidChangeNotification object:families];
+    }
+    [manager setSelectedFont:[prefsController noteBodyFont] isMultiple:NO];
+    [manager orderFrontFontPanel:self];
+    [self refreshFontFamilyHeadings:nil];
 }
 
 - (void)changeFont:(id)sender {

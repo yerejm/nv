@@ -158,6 +158,8 @@ Sources: [security controls](../Sources/Preferences/NotationPrefsViewController.
 
 ## Window appearance and desktop presence
 
+In **Settings → Fonts & Colors**, click **Set…** beside **Body Font** to open the macOS Fonts panel. In the grouped family list, bold section headings are larger than the names below them. The list uses system colors for the text and selection in both light and dark appearances. Choosing a regular font or changing its size updates the preview and the notes immediately.
+
 Display settings offer centered text width, System, Black & White, Low Contrast and Custom colors, alternating rows, separators and themed overlay scrollbars. Full screen uses widescreen layout and limits text width, tracking the prior layout, toolbar visibility and editing focus for restoration. A recovery flag restores the ordinary layout if the app quits while full screen temporarily changed it.
 
 The list and search field can collapse when a note is selected, through the View command or a divider double-click. Returning to search expands them. List dimensions are saved separately for stacked and widescreen layouts.
@@ -167,6 +169,8 @@ Disabling the Dock icon enables the menu bar icon; disabling the remaining menu 
 Closing the main window quits by default, controlled by a preference. Reopening restores saved search, selected note when resolvable, window/list state and bookmarks. Visible strings and dialogs use Base resources and the active English, German, French, Italian, Portuguese and Simplified Chinese resources.
 
 Sources: [window and activation](../Sources/Application/AppController.m), [preferences](../Sources/Application/GlobalPrefs.m), [split view](../Sources/Application/NVSplitView.m), [Settings](../Sources/Preferences/PrefsWindowController.m), [resources](../Resources).
+
+Body font review on 2026-12-17 covered the commit `improve Fonts panel contrast and section headings`.
 
 ## Scenarios for a hands on tour
 

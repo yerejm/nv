@@ -634,6 +634,40 @@ static void CheckPassphraseDisclosure(NotationController *notation, NSWindow *pa
     [sheet orderOut:nil];
 }
 
+static void CheckBodyFontPanel(PrefsWindowController *preferences) {
+    NSFontPanel *panel = [NSFontPanel sharedFontPanel];
+    NSAppearance *originalAppearance = panel.appearance;
+    panel.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+    [preferences changeBodyFont:nil];
+    Pump(0.3);
+    NSOutlineView *families = FirstSubviewOfClass(panel.contentView, [NSOutlineView class]);
+    Check(@"body font selection uses the standard list highlight in dark mode",
+          panel.visible && families.effectiveStyle == NSTableViewStyleInset && families.selectedRow >= 0);
+    SnapshotWindow(panel, @"body-font-selection-dark.png");
+    if (families.numberOfRows > 1) {
+        [families scrollRowToVisible:families.numberOfRows - 1];
+        Pump(0.2);
+        [families scrollRowToVisible:0];
+        Pump(0.2);
+        NSTableRowView *heading = [families rowViewAtRow:0 makeIfNecessary:NO];
+        NSTableRowView *family = [families rowViewAtRow:1 makeIfNecessary:NO];
+        NSTableCellView *headingCell = [heading viewAtColumn:0], *familyCell = [family viewAtColumn:0];
+        NSAttributedString *title = headingCell.textField.attributedStringValue;
+        NSDictionary *attributes = title.length ? [title attributesAtIndex:0 effectiveRange:NULL] : nil;
+        NSFont *font = attributes[NSFontAttributeName];
+        Check(@"scrolled font headings are bold, larger than family names and use the system text color",
+              heading.groupRowStyle && familyCell && !family.groupRowStyle && font.pointSize > familyCell.textField.font.pointSize &&
+              ([[NSFontManager sharedFontManager] traitsOfFont:font] & NSBoldFontMask) &&
+              [attributes[NSForegroundColorAttributeName] isEqual:[NSColor textColor]]);
+        SnapshotWindow(panel, @"body-font-heading-dark.png");
+        panel.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+        Pump(0.2);
+        SnapshotWindow(panel, @"body-font-heading-light.png");
+    }
+    [panel close];
+    panel.appearance = originalAppearance;
+}
+
 static void CompleteDesktopAcceptance(AppController *app, NotationController *notation, NSWindow *window, LinkingEditor *editor) {
     @try {
         [NSApp hide:nil];
@@ -728,6 +762,7 @@ static void CompleteDesktopAcceptance(AppController *app, NotationController *no
             if (sibling != bodyFontField && [sibling isKindOfClass:[NSButton class]] && NSIntersectsRect(bodyFontFrame, sibling.frame)) fontRowClear = NO;
         Check(@"body font field does not run under its Set button", fontRowClear);
         SnapshotWindow(prefsWindow, @"settings-fonts-colors.png");
+        if (@available(macOS 26.0, *)) CheckBodyFontPanel(preferences);
         [preferences switchViews:[[preferences valueForKey:@"items"] objectForKey:@"Notes"]];
         NotationPrefsViewController *notesPreferences = [preferences notationPrefsViewController];
         NSView *notesView = [notesPreferences view];

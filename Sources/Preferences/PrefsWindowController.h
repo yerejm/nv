@@ -50,6 +50,7 @@
 	NSMutableDictionary<NSString *, NSToolbarItem *> *items;
 	NSToolbar *toolbar;
 	BOOL fontPanelWasOpen;
+	__weak NSOutlineView *fontFamilyList;
 	
 	IBOutlet NSWindow *window;
 	IBOutlet NSView *editingView, *generalView, *fontsColorsView, *databaseView, *notationPrefsView;
