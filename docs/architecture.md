@@ -140,6 +140,8 @@ Sources: [filter](../Sources/Notes/Storage/NotationController.m), [match predica
 
 `AttributedPlainText` is a category on attributed strings. It detects URLs with `NSDataDetector`, adds extra handling for selected link forms, creates bracket links, normalizes foreign styles and removes attachments. `LinkingEditor_Indentation` contains line shift and indentation behavior. `MultiplePageView` handles the separate printing presentation.
 
+The detector scans a copy of the affected text when a closing bracket follows a URL host or port. A space replaces that delimiter in the copy so each UTF-16 range maps directly to the original text. The [editor walkthrough](walkthrough/08-editor-text-system.md#how-the-code-works) covers link precedence and range handling, checked on 2026-12-17 against the commit `detect URLs followed by a closing square bracket`.
+
 The editor owns an `NSTextFinder` configured against itself and its scroll view. Replacing the displayed note invalidates find state before replacing text storage. Find commands are retargeted to this editor, so menu routing and first-responder behavior matter as much as the text algorithm.
 
 Sources: [editor](../Sources/Editor/LinkingEditor.m), [text transformations](../Sources/Editor/AttributedPlainText.m), [controller notifications](../Sources/Application/AppController.m).

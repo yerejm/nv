@@ -48,6 +48,7 @@
 }
 - (void)testURLsStopAtUnbalancedSquareBrackets {
     for (NSArray *entry in @[@[@"https://example.com] after", @"https://example.com"], @[@"https://example.com/a]]b", @"https://example.com/a"],
+                             @[@"https://[2001:db8::1]:8080] after", @"https://[2001:db8::1]:8080"],
                              @[@"https://[2001:db8::1]/path] after", @"https://[2001:db8::1]/path"]]) {
         NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:entry[0]];
         [text addLinkAttributesForRange:NSMakeRange(0, text.length)];
@@ -57,8 +58,20 @@
         XCTAssertEqualObjects(links.firstObject[@"url"], entry[1]);
     }
 }
+- (void)testClosingBracketDoesNotHideLaterLinksInEditedLine {
+    NSString *input = @"unchanged\n😀 https://example.com] then https://example.org/a[b]c";
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:input];
+    NSRange line = [input lineRangeForRange:[input rangeOfString:@"😀"]];
+    [text addLinkAttributesForRange:line];
+    XCTAssertEqualObjects(text.string, input);
+    NSArray *links = [self links:text];
+    XCTAssertEqualObjects([links valueForKey:@"text"], (@[@"https://example.com", @"https://example.org/a[b]c"]));
+    XCTAssertEqualObjects([links valueForKey:@"url"], (@[@"https://example.com", @"https://example.org/a%5Bb%5Dc"]));
+    XCTAssertNil([text attribute:NSLinkAttributeName atIndex:[input rangeOfString:@"]"].location effectiveRange:NULL]);
+}
 - (void)testTrimmedBareDomainsRetainBrowserScheme {
     for (NSArray *entry in @[@[@"www.example.com/a]]next", @"www.example.com/a", @"http://www.example.com/a"],
+                             @[@"[example.com/a]next", @"example.com/a", @"http://example.com/a"],
                              @[@"example.com/a]]next", @"example.com/a", @"http://example.com/a"]]) {
         NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:entry[0]];
         [text addLinkAttributesForRange:NSMakeRange(0, text.length)];

@@ -208,19 +208,24 @@ static BOOL _StringWithRangeIsProbablyObjC(NSString *string, NSRange blockRange)
 		return;
 	
     static NSDataDetector *detector;
-    static NSRegularExpression *spotifyDetector, *unicodeEmailDetector;
+    static NSRegularExpression *bracketAfterHost, *spotifyDetector, *unicodeEmailDetector;
     static dispatch_once_t detectorOnce;
     dispatch_once(&detectorOnce, ^{
         detector = [NSDataDetector dataDetectorWithTypes:NSTextCheckingTypeLink error:NULL];
+        bracketAfterHost = [NSRegularExpression regularExpressionWithPattern:@"(://(?:[^\\s/?#\\[\\]]+|\\[[^\\s\\]]+\\](?::[0-9]+)?))\\]" options:0 error:NULL];
         spotifyDetector = [NSRegularExpression regularExpressionWithPattern:@"\\bspotify:[A-Za-z0-9:]+" options:0 error:NULL];
         unicodeEmailDetector = [NSRegularExpression regularExpressionWithPattern:@"(?<![\\p{L}\\p{N}._%+\\-])[\\p{L}\\p{N}._%+\\-]+@[\\p{L}\\p{N}.\\-]+\\.[\\p{L}]{2,}" options:0 error:NULL];
     });
     NSString *scannedText = [[self string] substringWithRange:changedRange];
     NSRange scannedRange = NSMakeRange(0, [scannedText length]);
-    for (NSTextCheckingResult *match in [detector matchesInString:scannedText options:0 range:scannedRange]) {
+    // A ']' after the host or port can suppress this and later matches. Keep UTF-16 offsets intact.
+    NSString *detectorText = scannedText;
+    if ([scannedText containsString:@"]"])
+        detectorText = [bracketAfterHost stringByReplacingMatchesInString:scannedText options:0 range:scannedRange withTemplate:@"$1 "];
+    for (NSTextCheckingResult *match in [detector matchesInString:detectorText options:0 range:scannedRange]) {
         NSRange range = [match range];
         NSString *token = [scannedText substringWithRange:range];
-        //URLs only contain square brackets around an IPv6 host, but some detectors run on past "]]" and into wiki links
+        // A match can extend past an unmatched ']' in a path or query.
         NSInteger squareBalance = 0;
         for (NSUInteger index = 0; index < [token length]; index++) {
             unichar character = [token characterAtIndex:index];

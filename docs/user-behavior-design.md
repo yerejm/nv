@@ -106,6 +106,8 @@ Sources: [note commands](../Sources/Application/AppController.m), [note mutation
 | File URLs pasted or dropped into the editor | Inserts links; recognized note files can become `[[title links]]` |
 | AppleScript `search` command | Runs collection search |
 
+In `https://example.com] after`, the link ends at `.com`. The closing bracket stays visible as plain text, and later links on the line remain clickable. Brackets around an IPv6 address such as `https://[2001:db8::1]:8080` belong to the link. This behavior was checked on 2026-12-17 against the commit `detect URLs followed by a closing square bracket`.
+
 A title link performs a search; following a missing title does not itself create a destination note. Creation still requires the normal create action. Identity URLs resolve within the active collection, with title search as a fallback when the identity is unavailable.
 
 Sources: [URL and pasteboard routing](../Sources/Application/AppController_Importing.m), [editor paste](../Sources/Editor/LinkingEditor.m), [link detection](../Sources/Editor/AttributedPlainText.m), [note URLs](../Sources/Notes/Model/NoteObject.m), [scripting definition](../Resources/Notation.sdef).

@@ -2,7 +2,7 @@
 
 Understand how LinkingEditor extends AppKit's editing, link, find and undo behavior.
 
-Source baseline: `8abf20a`. Last checked against source: 2026-10-11. See the [maintenance guide](maintenance.md) before relying on this chapter for a later revision.
+Source baseline: the commit `detect URLs followed by a closing square bracket`. Last checked against source: 2026-12-17. See the [maintenance guide](maintenance.md) before relying on this chapter for a later revision.
 
 [Previous: 07](07-creation-and-mutation.md) · [Walkthrough index](../code-walkthrough.md) · [Next: 09](09-tags-bookmarks-and-deletion.md)
 
@@ -13,6 +13,8 @@ Source baseline: `8abf20a`. Last checked against source: 2026-10-11. See the [ma
 ## How the code works
 
 Start from AppKit's text system, then identify the additions. Before a change, the editor determines the affected line region and invalidates the find helper's view of the string. Afterward it recalculates links, done-tag strikes and heading attributes, considers note-title completion, and lets the normal text notification update the model.
+
+In `addLinkAttributesForRange:`, trace `https://example.com] then https://example.org`. The first closing bracket can cause `NSDataDetector` to miss both URLs. The `bracketAfterHost` expression replaces the delimiter with a space in the detector input, preserving IPv6 brackets and UTF-16 offsets. The method reads matched text from the original range, trims unmatched closing brackets in paths and queries, and applies double-bracket note links last. [HyperlinkTests](../../Tests/Editor/HyperlinkTests.m) checks these offsets after an emoji on an edited line in `testClosingBracketDoesNotHideLaterLinksInEditedLine`.
 
 Follow `[[Trip checklist]]`: the attributed-string helper assigns an `nv` search link; completion asks the app controller for prefixed note titles; clicking routes the URL back to the app. Follow a pasted file: the editor asks the importing category to turn recognized notes into bracket links and other files into file URLs. Pasting into the list uses a different import-as-note path.
 
