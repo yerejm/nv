@@ -10,10 +10,18 @@ esac
 RUN_DATA="$RUN_ROOT/build/isolated-run"
 RUN_APP="$RUN_ROOT/build/isolated-app/Notational Velocity Development.app"
 RUN_BUNDLE_ID=net.notational.velocity.development
+RUN_DERIVED_DATA="$RUN_ROOT/build/app"
+RUN_BUILD_SETTINGS=(CODE_SIGNING_ALLOWED=NO)
 if [[ "$RUN_MODE" == --verify ]]; then
     # A separate identity lets every acceptance run start from empty defaults without touching the development app's settings.
     RUN_APP="$RUN_ROOT/build/acceptance-app/Notational Velocity Development.app"
     RUN_BUNDLE_ID=net.notational.velocity.development.acceptance
+    RUN_DERIVED_DATA="$RUN_ROOT/build/acceptance-build"
+    mkdir -p "$RUN_DERIVED_DATA"
+    /usr/bin/xcrun clang -arch arm64 -mmacosx-version-min=15.0 -fobjc-arc -DNV_ACCEPTANCE_KEYCHAIN \
+        -c "$RUN_ROOT/Tests/Support/TestKeychain.m" -o "$RUN_DERIVED_DATA/TestKeychain.o"
+    RUN_BUILD_SETTINGS+=(GCC_PREFIX_HEADER=Tests/Support/Test_Prefix.pch
+        "OTHER_LDFLAGS=\$(inherited) \"$RUN_DERIVED_DATA/TestKeychain.o\"")
 fi
 RUN_EXECUTABLE="$RUN_APP/Contents/MacOS/NVDevelopment"
 RUN_LIBRARY="$RUN_ROOT/build/isolated-launch.dylib"
@@ -21,8 +29,8 @@ RUN_EDITOR_HELPER="$RUN_ROOT/build/acceptance-editor"
 
 /usr/bin/pkill -x NVDevelopment >/dev/null 2>&1 || true
 /usr/bin/xcodebuild -project "$RUN_ROOT/Notation.xcodeproj" -scheme Notation \
-    -configuration Development -derivedDataPath "$RUN_ROOT/build/app" \
-    CODE_SIGNING_ALLOWED=NO build
+    -configuration Development -derivedDataPath "$RUN_DERIVED_DATA" \
+    "${RUN_BUILD_SETTINGS[@]}" build
 if [[ "$RUN_MODE" == --verify ]]; then
     RUN_DATA="$(mktemp -d "$RUN_ROOT/build/acceptance.XXXXXX")"
 fi
@@ -31,7 +39,7 @@ if [[ ! -f "$RUN_DATA/notes/Notes & Settings" ]]; then
     cp "$RUN_ROOT/Tests/Fixtures/legacy-plain.database" "$RUN_DATA/notes/Notes & Settings"
 fi
 rm -rf "$RUN_APP"
-/usr/bin/ditto "$RUN_ROOT/build/app/Build/Products/Development/Notational Velocity.app" "$RUN_APP"
+/usr/bin/ditto "$RUN_DERIVED_DATA/Build/Products/Development/Notational Velocity.app" "$RUN_APP"
 mv "$RUN_APP/Contents/MacOS/Notational Velocity" "$RUN_EXECUTABLE"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $RUN_BUNDLE_ID" "$RUN_APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable NVDevelopment' "$RUN_APP/Contents/Info.plist"
@@ -53,9 +61,11 @@ if [[ "$RUN_MODE" == --verify ]]; then
     /usr/bin/xcrun clang -arch arm64 -mmacosx-version-min=15.0 -fobjc-arc "${RUN_INCLUDE_FLAGS[@]}" \
         "$RUN_ROOT/Tests/Tools/AcceptanceEditor.m" "$RUN_ROOT/Tests/Support/AcceptanceEditorSession.m" \
         -framework Cocoa -o "$RUN_EDITOR_HELPER"
+    /usr/bin/python3 "$RUN_ROOT/Tests/Tools/check_keychain.py" "$RUN_EXECUTABLE" "$RUN_LIBRARY" "$RUN_EDITOR_HELPER"
     cleanup_acceptance() {
         RUN_EXIT_STATUS=$?
         trap - EXIT
+        rm -f "$RUN_DATA/test-keychain.plist" || RUN_EXIT_STATUS=1
         "$RUN_EDITOR_HELPER" --cleanup "$RUN_DATA" || { echo "External editor teardown failed: $RUN_DATA" >&2; RUN_EXIT_STATUS=1; }
         while IFS= read -r RUN_CACHE_DEVICE; do
             /sbin/umount "$RUN_DATA/tmp/NVProtectedEditingSpace" || RUN_EXIT_STATUS=1
@@ -99,7 +109,7 @@ case "$RUN_MODE" in
             if ! /usr/bin/pgrep -x NVDevelopment >/dev/null; then break; fi
             sleep 1
         done
-        if /sbin/mount | /usr/bin/grep -qF " on $RUN_DATA/tmp/NVProtectedEditingSpace ("; then
+        if /usr/bin/grep -qF " on $RUN_DATA/tmp/NVProtectedEditingSpace (" < <(/sbin/mount); then
             echo "The external-editing RAM disk is still mounted after quitting." >&2
             RUN_FAILED=1
         fi

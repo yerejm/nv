@@ -1,0 +1,8 @@
+#import "../../Configuration/Notation_Prefix.pch"
+#import "TestKeychain.h"
+
+// Redirect every translation unit, including calls made before the test driver starts.
+#define SecItemCopyMatching NVTestSecItemCopyMatching
+#define SecItemAdd NVTestSecItemAdd
+#define SecItemUpdate NVTestSecItemUpdate
+#define SecItemDelete NVTestSecItemDelete

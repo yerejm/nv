@@ -1,7 +1,7 @@
 import pathlib
 import plistlib
 
-from project_layout import application_project, automatic_reference_counting, file_groups, header_search_paths
+from project_layout import application_project, automatic_reference_counting, file_groups, header_search_paths, keychain_check_phase
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 original = application_project()
@@ -31,7 +31,7 @@ sources.extend(ROOT / 'Tests' / filename for filename in [
     'Integrations/AcceptanceEditorTests.m', 'Integrations/EditingSpaceTests.m',
     'Preferences/ShortcutRecorderTests.m', 'Notes/Model/PreviewTruncationTests.m',
     'Resources/LocalizedLayoutTests.m', 'NoteList/LabelImageTests.m', 'NoteList/DualFieldTrackingTests.m', 'NoteList/BookmarkTests.m',
-    'Support/CompiledNib.m', 'Support/AcceptanceEditorSession.m'])
+    'Support/CompiledNib.m', 'Support/AcceptanceEditorSession.m', 'Support/TestKeychain.m'])
 objects = {}
 
 
@@ -42,7 +42,8 @@ def add(value):
 
 
 group, children, refs = file_groups(add, [str(source.relative_to(ROOT)) for source in sources]
-                                  + ['Tests/Support/TestPaths.h', 'Tests/Support/AcceptanceEditorSession.h', 'Tests/Support/CompiledNib.h'])
+                                  + ['Tests/Support/TestPaths.h', 'Tests/Support/AcceptanceEditorSession.h',
+                                     'Tests/Support/CompiledNib.h', 'Tests/Support/TestKeychain.h'])
 refs = refs[:len(sources)]
 product = add(dict(isa='PBXFileReference', path='NativeIntegrationTests.xctest',
                    sourceTree='BUILT_PRODUCTS_DIR', explicitFileType='wrapper.cfbundle'))
@@ -56,7 +57,7 @@ frameworks = ['XCTest', 'Cocoa', 'UniformTypeIdentifiers', 'Carbon', 'CoreServic
               'Security', 'WebKit', 'ApplicationServices', 'SystemConfiguration', 'IOKit', 'PDFKit']
 settings = dict(
     ARCHS='arm64', SDKROOT='macosx', MACOSX_DEPLOYMENT_TARGET='15.0',
-    **automatic_reference_counting(), GCC_PREFIX_HEADER='$(SRCROOT)/../Configuration/Notation_Prefix.pch',
+    **automatic_reference_counting(), GCC_PREFIX_HEADER='$(SRCROOT)/Support/Test_Prefix.pch',
     HEADER_SEARCH_PATHS=header_search_paths(),
     GENERATE_INFOPLIST_FILE='YES', PRODUCT_BUNDLE_IDENTIFIER='net.notational.velocity.native-tests',
     PRODUCT_NAME='NativeIntegrationTests',
@@ -68,7 +69,7 @@ configs = [add(dict(isa='XCBuildConfiguration', name=name, buildSettings=setting
 configlist = add(dict(isa='XCConfigurationList', buildConfigurations=configs,
                       defaultConfigurationIsVisible=0, defaultConfigurationName='Debug'))
 target = add(dict(isa='PBXNativeTarget', buildConfigurationList=configlist,
-                  buildPhases=[sourcephase, frameworkphase], buildRules=[], dependencies=[],
+                  buildPhases=[sourcephase, frameworkphase, keychain_check_phase(add)], buildRules=[], dependencies=[],
                   name='NativeIntegrationTests', productName='NativeIntegrationTests',
                   productReference=product, productType='com.apple.product-type.bundle.unit-test'))
 projectsettings = [add(dict(isa='XCBuildConfiguration', name=name, buildSettings={}))

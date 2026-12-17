@@ -8,6 +8,7 @@ mkdir -p "$EDITOR_TEST_BUILD"
 /usr/bin/xcrun clang -arch arm64 -mmacosx-version-min=15.0 -fobjc-arc -I "$EDITOR_TEST_ROOT/Tests/Support" \
     "$EDITOR_TEST_ROOT/Tests/Tools/AcceptanceEditor.m" "$EDITOR_TEST_ROOT/Tests/Support/AcceptanceEditorSession.m" \
     -framework Cocoa -o "$EDITOR_TEST_HELPER"
+/usr/bin/python3 "$EDITOR_TEST_ROOT/Tests/Tools/check_keychain.py" "$EDITOR_TEST_HELPER"
 EDITOR_TEST_DATA="$(mktemp -d "$EDITOR_TEST_BUILD/session.XXXXXX")"
 cleanup_editor_test() {
     EDITOR_TEST_STATUS=$?

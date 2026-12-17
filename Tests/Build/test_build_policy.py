@@ -107,6 +107,23 @@ class BuildPolicyTests(unittest.TestCase):
                     with self.subTest(script=script):
                         self.assertIn('-fobjc-arc', line)
 
+    def test_keychain_isolation_is_required_for_xctest_and_excluded_from_the_app(self):
+        app = (ROOT / 'Notation.xcodeproj/project.pbxproj').read_text()
+        self.assertNotIn('Test_Prefix.pch', app)
+        self.assertNotIn('TestKeychain', app)
+        for name in ['Compatibility', 'NativeIntegration']:
+            project = ROOT / 'Tests' / f'{name}.xcodeproj' / 'project.pbxproj'
+            objects = plistlib.loads(project.read_bytes())['objects']
+            target = next(obj for obj in objects.values() if obj['isa'] == 'PBXNativeTarget')
+            phases = [objects[key] for key in target['buildPhases']]
+            with self.subTest(project=name):
+                self.assertTrue(any('$(SRCROOT)/Tools/check_keychain.py' in phase.get('inputPaths', [])
+                                    and '$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)' in phase['inputPaths']
+                                    for phase in phases))
+                for key in objects[target['buildConfigurationList']]['buildConfigurations']:
+                    settings = objects[key]['buildSettings']
+                    self.assertEqual(settings['GCC_PREFIX_HEADER'], '$(SRCROOT)/Support/Test_Prefix.pch')
+
     def test_storage_layer_uses_no_carbon_file_types(self):
         carbon = re.compile(r'\b(?:Carbon/Carbon\.h|FSCatalogInfo\w*|HFSUniStr255|FSSpec|UTCDateTime|FSRef|'
                             r'FSIterator\w*|UCConvert\w+|kFSCat\w+|kFSNode\w+|FileInfo|ItemCount)\b')

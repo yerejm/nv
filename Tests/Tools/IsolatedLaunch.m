@@ -460,7 +460,7 @@ static void RunReopenAcceptance(void) {
         NoteObject *found = nil;
         for (NoteObject *note in notes)
             if ([note->titleString isEqualToString:@"Renamed acceptance note"]) found = note;
-        Check(@"encrypted database reopens via Keychain", notation.notationPrefs.doesEncryption && found && notes.count == 3);
+        Check(@"encrypted database reopens via test Keychain", notation.notationPrefs.doesEncryption && found && notes.count == 3);
         Check(@"externally edited content survives quit and reopen", found && [found->contentString.string containsString:@"Automatic file monitoring acceptance"]);
         Check(@"wrong password rejected after reopen", ![notation.notationPrefs canLoadPassphrase:@"wrong password"]);
         Check(@"window size restoration", fabs([app window].frame.size.width - 720) < 1);
@@ -475,7 +475,8 @@ static void RunReopenAcceptance(void) {
         Check(@"temporary Keychain identity is retained", [account isEqualToString:saved[@"keychainAccount"]]);
         if ([account isEqualToString:saved[@"keychainAccount"]]) {
             [notation.notationPrefs setStoresPasswordInKeychain:NO];
-            Check(@"temporary Keychain entry removed", [notation.notationPrefs currentKeychainItem] == NULL);
+            Check(@"test Keychain entry removed", [notation.notationPrefs currentKeychainItem] == NULL &&
+                  ![NSFileManager.defaultManager fileExistsAtPath:[acceptanceRoot stringByAppendingPathComponent:@"test-keychain.plist"]]);
         }
         Check(@"no app-owned URL requests after reopen", requestCount == 0);
     } @catch (NSException *exception) {
@@ -706,7 +707,7 @@ static void CompleteDesktopAcceptance(AppController *app, NotationController *no
         [notation.notationPrefs forgetKeychainIdentifier];
         NSData *password = [@"sanitized runtime acceptance password" dataUsingEncoding:NSUTF8StringEncoding];
         [notation.notationPrefs setPassphraseData:password inKeychain:YES];
-        Check(@"encryption Keychain round trip", [[notation.notationPrefs passwordDataFromKeychain] isEqualToData:password]);
+        Check(@"encryption test Keychain round trip", [[notation.notationPrefs passwordDataFromKeychain] isEqualToData:password]);
         [notation.notationPrefs setDoesEncryption:YES];
         Check(@"encrypted database saved", [notation flushAllNoteChanges]);
         NSDictionary *saved = @{@"keychainAccount": [NSString stringWithUTF8String:[notation.notationPrefs setKeychainIdentifier]]};
@@ -1505,6 +1506,8 @@ static void RunAcceptance(void) {
 
 __attribute__((constructor)) static void ConfigureIsolatedLaunch(void) {
     @autoreleasepool {
+        if (getenv("NV_AUTOMATED_ACCEPTANCE") && !dlsym(RTLD_DEFAULT, "NVTestSecItemCopyMatching"))
+            exit(78);
         const char *root = getenv("NV_ISOLATED_ROOT");
         if (!root) return;
         NSString *identifier = NSBundle.mainBundle.bundleIdentifier;

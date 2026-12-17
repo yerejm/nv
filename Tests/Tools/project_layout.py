@@ -33,6 +33,14 @@ def automatic_reference_counting():
             for key in ['CLANG_ENABLE_OBJC_ARC', 'CLANG_ENABLE_OBJC_WEAK']}
 
 
+def keychain_check_phase(add):
+    return add(dict(isa='PBXShellScriptBuildPhase', name='Reject macOS Keychain imports',
+                    buildActionMask=2147483647, files=[], alwaysOutOfDate='1',
+                    inputPaths=['$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)', '$(SRCROOT)/Tools/check_keychain.py'],
+                    outputPaths=[], runOnlyForDeploymentPostprocessing=0, shellPath='/bin/sh',
+                    shellScript='cd "$TARGET_TEMP_DIR" && /usr/bin/python3 "$SCRIPT_INPUT_FILE_1" "$SCRIPT_INPUT_FILE_0"'))
+
+
 def file_groups(add, filenames):
     root_children = []
     group = add(dict(isa='PBXGroup', children=root_children, sourceTree='<group>'))

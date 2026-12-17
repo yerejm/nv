@@ -3,7 +3,7 @@ import pathlib
 import plistlib
 import subprocess
 
-from project_layout import automatic_reference_counting, file_groups, header_search_paths
+from project_layout import automatic_reference_counting, file_groups, header_search_paths, keychain_check_phase
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 objects = {}
@@ -40,7 +40,7 @@ frameworkphase = add(dict(isa='PBXFrameworksBuildPhase', buildActionMask=2147483
                           files=[], runOnlyForDeploymentPostprocessing=0))
 settings = dict(
     ARCHS='arm64', SDKROOT='macosx', MACOSX_DEPLOYMENT_TARGET='15.0',
-    **automatic_reference_counting(), GCC_PREFIX_HEADER='$(SRCROOT)/../Configuration/Notation_Prefix.pch',
+    **automatic_reference_counting(), GCC_PREFIX_HEADER='$(SRCROOT)/Support/Test_Prefix.pch',
     HEADER_SEARCH_PATHS=header_search_paths(), GENERATE_INFOPLIST_FILE='YES',
     PRODUCT_BUNDLE_IDENTIFIER='net.notational.velocity.tests', PRODUCT_NAME='CompatibilityTests',
     FRAMEWORK_SEARCH_PATHS=['$(PLATFORM_DIR)/Developer/Library/Frameworks', '$(SRCROOT)/..'],
@@ -51,7 +51,7 @@ configs = [add(dict(isa='XCBuildConfiguration', name=name, buildSettings=setting
 configlist = add(dict(isa='XCConfigurationList', buildConfigurations=configs,
                       defaultConfigurationIsVisible=0, defaultConfigurationName='Debug'))
 target = add(dict(isa='PBXNativeTarget', buildConfigurationList=configlist,
-                  buildPhases=[sourcephase, frameworkphase], buildRules=[], dependencies=[],
+                  buildPhases=[sourcephase, frameworkphase, keychain_check_phase(add)], buildRules=[], dependencies=[],
                   name='CompatibilityTests', productName='CompatibilityTests',
                   productReference=product, productType='com.apple.product-type.bundle.unit-test'))
 projectsettings = [add(dict(isa='XCBuildConfiguration', name=name, buildSettings=dict(

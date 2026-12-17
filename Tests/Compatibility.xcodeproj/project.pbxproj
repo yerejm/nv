@@ -673,7 +673,7 @@
 				<key>CLANG_ENABLE_OBJC_WEAK</key>
 				<string>YES</string>
 				<key>GCC_PREFIX_HEADER</key>
-				<string>$(SRCROOT)/../Configuration/Notation_Prefix.pch</string>
+				<string>$(SRCROOT)/Support/Test_Prefix.pch</string>
 				<key>HEADER_SEARCH_PATHS</key>
 				<array>
 					<string>$(inherited)</string>
@@ -740,7 +740,7 @@
 				<key>CLANG_ENABLE_OBJC_WEAK</key>
 				<string>YES</string>
 				<key>GCC_PREFIX_HEADER</key>
-				<string>$(SRCROOT)/../Configuration/Notation_Prefix.pch</string>
+				<string>$(SRCROOT)/Support/Test_Prefix.pch</string>
 				<key>HEADER_SEARCH_PATHS</key>
 				<array>
 					<string>$(inherited)</string>
@@ -805,6 +805,32 @@
 		<key>00000000000000000000003E</key>
 		<dict>
 			<key>isa</key>
+			<string>PBXShellScriptBuildPhase</string>
+			<key>name</key>
+			<string>Reject macOS Keychain imports</string>
+			<key>buildActionMask</key>
+			<integer>2147483647</integer>
+			<key>files</key>
+			<array/>
+			<key>alwaysOutOfDate</key>
+			<string>1</string>
+			<key>inputPaths</key>
+			<array>
+				<string>$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)</string>
+				<string>$(SRCROOT)/Tools/check_keychain.py</string>
+			</array>
+			<key>outputPaths</key>
+			<array/>
+			<key>runOnlyForDeploymentPostprocessing</key>
+			<integer>0</integer>
+			<key>shellPath</key>
+			<string>/bin/sh</string>
+			<key>shellScript</key>
+			<string>cd "$TARGET_TEMP_DIR" &amp;&amp; /usr/bin/python3 "$SCRIPT_INPUT_FILE_1" "$SCRIPT_INPUT_FILE_0"</string>
+		</dict>
+		<key>00000000000000000000003F</key>
+		<dict>
+			<key>isa</key>
 			<string>PBXNativeTarget</string>
 			<key>buildConfigurationList</key>
 			<string>00000000000000000000003D</string>
@@ -812,6 +838,7 @@
 			<array>
 				<string>000000000000000000000039</string>
 				<string>00000000000000000000003A</string>
+				<string>00000000000000000000003E</string>
 			</array>
 			<key>buildRules</key>
 			<array/>
@@ -826,7 +853,7 @@
 			<key>productType</key>
 			<string>com.apple.product-type.bundle.unit-test</string>
 		</dict>
-		<key>00000000000000000000003F</key>
+		<key>000000000000000000000040</key>
 		<dict>
 			<key>isa</key>
 			<string>XCBuildConfiguration</string>
@@ -842,7 +869,7 @@
 				<string>15.0</string>
 			</dict>
 		</dict>
-		<key>000000000000000000000040</key>
+		<key>000000000000000000000041</key>
 		<dict>
 			<key>isa</key>
 			<string>XCBuildConfiguration</string>
@@ -858,26 +885,26 @@
 				<string>15.0</string>
 			</dict>
 		</dict>
-		<key>000000000000000000000041</key>
+		<key>000000000000000000000042</key>
 		<dict>
 			<key>isa</key>
 			<string>XCConfigurationList</string>
 			<key>buildConfigurations</key>
 			<array>
-				<string>00000000000000000000003F</string>
 				<string>000000000000000000000040</string>
+				<string>000000000000000000000041</string>
 			</array>
 			<key>defaultConfigurationIsVisible</key>
 			<integer>0</integer>
 			<key>defaultConfigurationName</key>
 			<string>Debug</string>
 		</dict>
-		<key>000000000000000000000042</key>
+		<key>000000000000000000000043</key>
 		<dict>
 			<key>isa</key>
 			<string>PBXProject</string>
 			<key>buildConfigurationList</key>
-			<string>000000000000000000000041</string>
+			<string>000000000000000000000042</string>
 			<key>compatibilityVersion</key>
 			<string>Xcode 14.0</string>
 			<key>developmentRegion</key>
@@ -894,11 +921,11 @@
 			<string></string>
 			<key>targets</key>
 			<array>
-				<string>00000000000000000000003E</string>
+				<string>00000000000000000000003F</string>
 			</array>
 		</dict>
 	</dict>
 	<key>rootObject</key>
-	<string>000000000000000000000042</string>
+	<string>000000000000000000000043</string>
 </dict>
 </plist>

@@ -2,7 +2,7 @@
 
 Use the repository's test layers as evidence for specific boundaries and as a guide for future changes.
 
-Source baseline: the commit `improve Fonts panel contrast and section headings`. Last checked against source: 2026-12-17. See the [maintenance guide](maintenance.md) before relying on this chapter for a later revision.
+Source baseline: the commit `isolate automated tests from the macOS Keychain`. Last checked against source: 2026-12-17. See the [maintenance guide](maintenance.md) before relying on this chapter for a later revision.
 
 [Previous: 19](19-switching-and-shutdown.md) · [Walkthrough index](../code-walkthrough.md)
 
@@ -19,6 +19,16 @@ Use [Fixtures/README](../../Tests/Fixtures/README.md) to understand why fixed le
 For the [body font setting](17-preferences-and-callbacks.md#body-font), a nib test can check the Set… button. The family list belongs to AppKit and appears at runtime. On macOS 26 and later, `CheckBodyFontPanel` opens the panel, checks its selection style, scrolls to exercise reused headings and captures both appearances.
 
 For a runtime tour, the existing entry points are `make debug`, `make test`, and `./script/build_and_run.sh --verify`. The GUI acceptance run needs an unlocked desktop and interacts with external editing and system UI state. See the README for build isolation, logging and verification details. These commands are a reading/exploration plan, not a report of a new test run.
+
+## Keychain isolation
+
+Both XCTest projects and the GUI acceptance app compile with [Test_Prefix.pch](../../Tests/Support/Test_Prefix.pch). It redirects the four `SecItem` operations used by [NotationPrefs](../../Sources/Notes/Storage/NotationPrefs.m) and [BlorPasswordRetriever](../../Sources/Interchange/BlorPasswordRetriever.m). The app still constructs each query, tries an update before adding a missing item and requests deletion even when setting a passphrase with `inKeychain:NO`. [TestKeychain.m](../../Tests/Support/TestKeychain.m) implements the generic-password operations these callers need. An unavailable store returns an error without a system fallback.
+
+In [NativeStorageTests](../../Tests/Notes/Storage/NativeStorageTests.m), `testEncryptionKeychainUsesNewDatabaseIdentity` checks creation, verification, replacement and deletion across two database accounts. `testLegacyPasswordLookupUsesTheLegacyServiceAndPath` checks that the legacy importer selects the correct service for a path. Teardown clears the in-memory store.
+
+[The GUI runner](../../script/build_and_run.sh) builds a separate executable for `--verify`. Its first launch saves the synthetic password in `test-keychain.plist` under the unique run directory. During the second launch, [FrozenNotation](../../Sources/Notes/Storage/FrozenNotation.m) loads the password to decrypt the collection before the GUI checks start. `RunReopenAcceptance` checks the database identity and deletes the item. The runner also removes the file on exit. The test covers the app's encryption and password preferences without exercising macOS access controls or prompts.
+
+Each XCTest build runs [check_keychain.py](../../Tests/Tools/check_keychain.py) on the linked bundle. The GUI and external-editor runners check their binaries before launch. Direct imports of `SecItem` or `SecKeychain` functions fail verification.
 
 ## Checkpoint
 

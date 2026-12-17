@@ -1,5 +1,6 @@
 #import <XCTest/XCTest.h>
 #import "TestPaths.h"
+#import "TestKeychain.h"
 #import "NoteObject.h"
 #import "DeletedNoteObject.h"
 #import "FrozenNotation.h"
@@ -113,6 +114,14 @@ static BOOL NVUnexpectedObjectWasDecoded = NO;
 }
 @end
 
+static OSStatus AddTestPassword(NSString *service, NSString *account, NSData *password) {
+    NSDictionary *item = @{(__bridge id)kSecClass: (__bridge id)kSecClassGenericPassword,
+                           (__bridge id)kSecAttrService: service,
+                           (__bridge id)kSecAttrAccount: account,
+                           (__bridge id)kSecValueData: password};
+    return NVTestSecItemAdd((__bridge CFDictionaryRef)item, NULL);
+}
+
 @interface NativeStorageTests : XCTestCase
 @property(nonatomic, retain) NSString *temporaryDirectory;
 @end
@@ -124,6 +133,7 @@ static BOOL NVUnexpectedObjectWasDecoded = NO;
     XCTAssertTrue([[NSFileManager defaultManager] createDirectoryAtPath:self.temporaryDirectory withIntermediateDirectories:YES attributes:nil error:NULL]);
 }
 - (void)tearDown {
+    NVResetTestKeychain();
     [NSObject cancelPreviousPerformRequestsWithTarget:[GlobalPrefs defaultPrefs]];
     XCTAssertTrue([[NSFileManager defaultManager] removeItemAtPath:self.temporaryDirectory error:NULL]);
     self.temporaryDirectory = nil;
@@ -529,14 +539,38 @@ static BOOL NVUnexpectedObjectWasDecoded = NO;
     NSData *password = [@"sanitized temporary Keychain password" dataUsingEncoding:NSUTF8StringEncoding];
     NSString *account = [NSString stringWithUTF8String:[prefs setKeychainIdentifier]];
     XCTAssertNotNil([[NSUUID alloc] initWithUUIDString:account]);
-    @try {
-        [prefs setPassphraseData:password inKeychain:YES];
-        XCTAssertEqualObjects([prefs passwordDataFromKeychain], password);
-        XCTAssertTrue([prefs canLoadPassphraseData:[prefs passwordDataFromKeychain]]);
-    } @finally {
-        [prefs setStoresPasswordInKeychain:NO];
-        XCTAssertEqual([prefs currentKeychainItem], NULL);
-    }
+    XCTAssertNil([prefs passwordDataFromKeychain]);
+    [prefs setPassphraseData:password inKeychain:YES];
+    XCTAssertEqual(AddTestPassword(@"Notational Velocity", account, password), errSecDuplicateItem);
+    XCTAssertEqualObjects([prefs passwordDataFromKeychain], password);
+    XCTAssertTrue([prefs canLoadPassphraseData:[prefs passwordDataFromKeychain]]);
+    SecKeychainItemRef item = [prefs currentKeychainItem];
+    XCTAssertNotEqual(item, NULL);
+    if (item) CFRelease(item);
+
+    NotationPrefs *other = [[NotationPrefs alloc] init];
+    XCTAssertNil([other passwordDataFromKeychain]);
+    [other setKeychainData:password];
+    NSData *replacement = [@"replacement password" dataUsingEncoding:NSUTF8StringEncoding];
+    [prefs setKeychainData:replacement];
+    XCTAssertEqualObjects([prefs passwordDataFromKeychain], replacement);
+    [prefs setStoresPasswordInKeychain:NO];
+    XCTAssertEqual([prefs currentKeychainItem], NULL);
+    XCTAssertNil([prefs passwordDataFromKeychain]);
+    XCTAssertEqualObjects([other passwordDataFromKeychain], password);
+}
+- (void)testLegacyPasswordLookupUsesTheLegacyServiceAndPath {
+    NSString *filename = [self.temporaryDirectory stringByAppendingPathComponent:@"Sanitized.blor"];
+    XCTAssertTrue([[self fixture:@"legacy-idea.blor"] writeToFile:filename atomically:YES]);
+    BlorPasswordRetriever *retriever = [[BlorPasswordRetriever alloc] initWithBlor:filename];
+    XCTAssertNil([retriever keychainPasswordData]);
+    NSData *password = [@"legacy import: café 日本語" dataUsingEncoding:NSUTF8StringEncoding];
+    NSString *path = filename.stringByAbbreviatingWithTildeInPath.lowercaseString;
+    NSString *account = [path substringToIndex:MIN(path.length, 255)];
+    XCTAssertEqual(AddTestPassword(@"Notational Velocity", account, password), errSecSuccess);
+    XCTAssertNil([retriever keychainPasswordData]);
+    XCTAssertEqual(AddTestPassword(@"NV", account, password), errSecSuccess);
+    XCTAssertEqualObjects([retriever keychainPasswordData], password);
 }
 - (void)testStartupRecoversUnsavedEditAndDeletion {
     NotationController *controller = [self controller];
